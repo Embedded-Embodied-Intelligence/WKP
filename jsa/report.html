@@ -1,0 +1,697 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wewnętrzna kontrola plagiatowa: {{ name }}</title>
+<style>
+@font-face { font-family: Poltawski; font-weight: 400 700; src: url(data:font/woff2;base64,{{ font }}) format("woff2"); }
+:root { color-scheme: light; --cover: #4f1524; --gold: #e6c884; --ink: #1f1a1b; --muted: #655d5f; --line: #ddd6d7; --soft: #f8f5f5; --print: #d6cfd0; --copy: #1f66d1; --copy-tint: #d5e4fb; --near: #00896a; --near-tint: #cbeae1; --ai: #ea6a12; --ai-tint: #f9c9a3; --odd: #a13aa0; --fix: #c0261b; --look: #8a5a00; --good: #1d6b2f; --bar: 45px; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--bar) + 14px); }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: #fff; color: var(--ink); font: 16px/1.55 system-ui, "Segoe UI", sans-serif; overflow-wrap: break-word; }
+main, .inner { max-width: 1088px; margin: 0 auto; padding: 0 24px; }
+main { padding-bottom: 80px; }
+h1, h2, h3, .number, .quote, .steps { font-family: Poltawski, Georgia, serif; }
+h1 { margin: 0; color: var(--gold); font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 600; line-height: 1.1; overflow-wrap: anywhere; }
+h2 { margin: 0 0 16px; color: var(--cover); font-size: 1.6rem; font-weight: 600; line-height: 1.2; }
+h3 { margin: 30px 0 8px; font-size: 1.2rem; font-weight: 600; line-height: 1.3; }
+p, li { max-width: 72ch; }
+p { margin: 0 0 12px; }
+ol, ul { margin: 0 0 14px; padding-left: 24px; }
+li { margin-bottom: 7px; }
+a { color: inherit; text-underline-offset: 3px; }
+a:focus-visible, summary:focus-visible, input:focus-visible, button:focus-visible { outline: 3px solid var(--copy); outline-offset: 2px; }
+button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.muted, .meta { color: var(--muted); font-size: 0.9rem; }
+.quote { max-width: 74ch; margin: 0; font-size: 1.08rem; line-height: 1.55; }
+
+.cover { padding: 12px; background: var(--cover); color: #f6ead0; }
+.frame { padding: 34px 0 28px; border: 1px solid rgb(230 200 132 / 45%); }
+.cover p { margin: 8px 0 0; }
+.about { display: flex; flex-wrap: wrap; gap: 14px 44px; margin: 26px 0 0; }
+.about dt { color: var(--gold); font-size: 0.88rem; }
+.about dd { margin: 0; overflow-wrap: anywhere; }
+
+.jump { position: sticky; z-index: 2; top: 0; border-bottom: 1px solid var(--line); background: #fff; }
+.jump .inner { display: flex; gap: 22px; overflow-x: auto; scrollbar-width: none; }
+.jump a { flex: none; padding: 10px 0; color: var(--muted); font-size: 0.93rem; line-height: 24px; text-decoration: none; white-space: nowrap; }
+.jump a:hover { color: var(--ink); text-decoration: underline; }
+
+.ok { color: var(--good); }
+.look { color: var(--look); }
+.fix { color: var(--fix); }
+.none { color: var(--muted); }
+.state { font-weight: 600; }
+.sign { display: inline-block; flex: none; width: 1.25em; height: 1.25em; border-radius: 50%; background: currentColor; font-size: 1rem; line-height: 1.25em; text-align: center; print-color-adjust: exact; }
+.state .sign { position: relative; top: -0.08em; vertical-align: middle; }
+.sign::before { color: #fff; font: 700 0.75em/1 system-ui, "Segoe UI", sans-serif; vertical-align: 0.1em; }
+.ok .sign::before, .sign.ok::before { content: "✓"; }
+.look .sign::before, .sign.look::before { content: "!"; }
+.fix .sign::before, .sign.fix::before { content: "✕"; }
+.none .sign::before, .sign.none::before { content: "?"; }
+.sign.blank { visibility: hidden; }
+
+.news { margin: 26px 0 0; padding: 0; list-style: none; }
+.news li { display: flex; gap: 10px; max-width: none; color: var(--muted); }
+.news .look { color: var(--look); }
+.news .look span:last-child { color: var(--ink); }
+
+.first { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 40px 64px; margin-top: 38px; }
+.results a { display: grid; grid-template-columns: auto 1fr auto; column-gap: 12px; align-items: baseline; padding: 13px 0; border-top: 1px solid var(--line); text-decoration: none; }
+.results a:last-child { border-bottom: 1px solid var(--line); }
+.results a:hover .name { text-decoration: underline; }
+.results .name { color: var(--ink); font-weight: 600; }
+.results .number { color: var(--ink); font-size: 1.65rem; font-weight: 600; line-height: 1.1; }
+.results .note { grid-column: 2 / 4; color: var(--muted); font-size: 0.9rem; line-height: 1.45; }
+.scale { position: relative; display: block; height: 8px; margin: 9px 0 3px; border-radius: 4px; background: #eee9e9; print-color-adjust: exact; }
+.scale i, .scale b { position: absolute; top: 0; height: 8px; border-radius: 4px; }
+.scale .people { background: #b5abad; }
+.scale .machines { background: var(--ai); }
+.scale b { top: -4px; width: 4px; height: 16px; margin-left: -2px; border-radius: 2px; background: var(--cover); outline: 2px solid #fff; }
+.ends { display: flex; justify-content: space-between; font-size: 0.82rem; }
+
+.steps { margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.steps li { display: grid; grid-template-columns: 1.3rem auto 1fr auto; column-gap: 12px; align-items: baseline; max-width: none; margin: 0; padding: 12px 0; border-top: 1px solid var(--line); counter-increment: step; }
+.steps li:last-child { border-bottom: 1px solid var(--line); }
+.steps li::before { content: counter(step); color: var(--cover); font-size: 1.35rem; font-weight: 600; line-height: 1; }
+.steps div, .steps a { font: 1rem/1.5 system-ui, "Segoe UI", sans-serif; }
+.steps a { padding-left: 14px; font-size: 0.93rem; font-weight: 600; }
+
+.meaning { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 36px; margin: -12px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 0.9rem; }
+.meaning li { display: flex; gap: 8px; margin: 0; }
+.meaning b { color: var(--ink); }
+
+.block { margin-top: 56px; }
+.atlas { display: grid; grid-template-columns: minmax(0, 1fr) 292px; gap: 40px 48px; }
+.shelf { display: flex; flex-wrap: wrap; align-items: flex-end; align-content: flex-start; gap: 24px 28px; --sheet: clamp(50px, calc(40px + 880px / var(--pages)), 84px); }
+.part { max-width: 100%; }
+.part h3 { width: 0; min-width: max(100%, 128px); margin: 0 0 7px; font-size: 0.98rem; line-height: 1.25; }
+.sheets { display: flex; flex-wrap: wrap; gap: 8px; }
+.sheets a { width: var(--sheet); color: var(--muted); font-size: 0.8rem; line-height: 1.5; text-align: center; text-decoration: none; }
+.sheets svg { display: block; width: 100%; height: auto; border: 1px solid #c9c0c2; background: #fff; }
+.sheets a:hover, .sheets a:focus-visible { color: var(--ink); }
+.sheets a:hover svg { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.sheets path { fill: none; stroke: var(--print); stroke-width: 3.4; }
+.sheets .copied { stroke: var(--copy); }
+.sheets .near { stroke: var(--near); }
+.sheets .fix { stroke: var(--fix); stroke-width: 4.4; }
+.sheets .ai, .sheets .predictable, .sheets .odd { stroke-width: 5; }
+.sheets .ai { stroke: var(--ai); }
+.sheets .predictable { stroke: var(--ai-tint); }
+.sheets .odd { stroke: var(--odd); }
+
+.legend { position: sticky; top: calc(var(--bar) + 16px); align-self: start; padding: 20px 22px 18px; background: var(--soft); print-color-adjust: exact; }
+.legend h3 { margin: 0 0 12px; }
+.legend dl { display: grid; grid-template-columns: 26px 1fr; gap: 12px; margin: 0; font-size: 0.9rem; line-height: 1.4; }
+.legend dt { padding-top: 0.5em; }
+.legend dt.side { padding-top: 0.15em; }
+.legend dd { margin: 0; }
+.legend dd p { margin: 3px 0 0; color: var(--muted); }
+.legend .wrong + p { margin-top: 6px; }
+.legend mark, .legend .near-text { padding: 1px 3px; margin-left: -3px; }
+.key { display: block; width: 26px; height: 5px; background: var(--fix); }
+.key.copied { background: var(--copy); }
+.key.near { background: var(--near); }
+.side .key { width: 6px; height: 28px; margin: 0 auto; }
+.key.ai { background: var(--ai); }
+.key.predictable { background: var(--ai-tint); }
+.key.odd { background: var(--odd); }
+
+.section { border-top: 1px solid var(--line); }
+.section:last-of-type { border-bottom: 1px solid var(--line); }
+summary { cursor: pointer; }
+.section > summary { display: grid; grid-template-columns: auto 1fr auto auto; column-gap: 14px; align-items: center; padding: 15px 0; list-style: none; }
+.section > summary::-webkit-details-marker { display: none; }
+.section > summary::after { content: ""; width: 8px; height: 8px; margin: -4px 4px 0 4px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.section[open] > summary::after { margin-top: 4px; transform: rotate(225deg); }
+.section > summary h3 { margin: 0; }
+.section > summary .muted { display: block; margin-top: 1px; }
+.section > summary:hover h3 { text-decoration: underline; text-underline-offset: 4px; }
+.section > summary .sign { font-size: 1.15rem; }
+.section > div { padding: 10px 0 40px; }
+.section > div > h3:first-child { margin-top: 0; }
+.group-list { margin-top: 16px; }
+.group-list > summary { padding: 6px 0; font-weight: 600; }
+.group-list > div { padding: 8px 0 10px; }
+
+.scroll { overflow-x: auto; }
+.scroll + p, .scroll + ol { margin-top: 14px; }
+.scroll + p { margin-top: 14px; }
+table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+th, td { padding: 9px 18px 9px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { color: var(--muted); font-weight: 500; font-size: 0.87rem; }
+td .state { white-space: nowrap; }
+.count { padding-right: 26px; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.numbers { display: flex; flex-wrap: wrap; gap: 14px 56px; margin: 0 0 18px; }
+.numbers dt { color: var(--muted); font-size: 0.87rem; }
+.numbers dd { margin: 0; font-size: 1.5rem; }
+.chart { margin-bottom: 14px; overflow-x: auto; }
+.chart svg { display: block; width: 100%; min-width: 560px; max-width: 720px; height: auto; }
+.chart text { font-family: system-ui, "Segoe UI", sans-serif !important; }
+
+.levels { margin: 18px 0 12px; }
+.level { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 4px 24px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.level b, .level span { display: block; line-height: 1.35; }
+.bars { display: flex; align-items: flex-end; gap: 1px; height: 40px; background: linear-gradient(#a99fa1, #a99fa1) 0 50% / 100% 1px no-repeat; print-color-adjust: exact; }
+.bars a { display: flex; flex: 1 1 0; align-items: flex-end; min-width: 0; height: 100%; }
+.bars a:hover { background: rgb(31 26 27 / 10%); }
+.bars i { width: 100%; min-height: 2px; }
+.bars i, .bars-key i { background: #c4bbbd; print-color-adjust: exact; }
+.bars .over i, .bars-key .over { background: #cf93ce; }
+.total .over i, .bars-key .odd { background: var(--odd); }
+.levels .ends { margin-left: 274px; }
+.bars-key { margin: 0 0 20px; }
+.bars-key i { flex: none; align-self: center; width: 13px; height: 13px; }
+
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 36px; padding: 18px 0; border-top: 1px solid var(--line); }
+.pair > p { grid-column: 1 / 3; max-width: none; margin: 0; }
+.pair .meta { margin-bottom: 4px; }
+.pair .theirs { padding-left: 18px; border-left: 3px solid var(--line); }
+.entry { display: grid; grid-template-columns: 4.2rem minmax(0, 1fr); column-gap: 12px; padding: 13px 0; border-top: 1px solid var(--line); }
+.entry > div > div { max-width: 86ch; }
+.typos { padding: 0; list-style: none; columns: 2; column-gap: 56px; }
+.typos li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 5.4rem; column-gap: 12px; margin: 0; padding: 6px 0; border-bottom: 1px solid var(--line); break-inside: avoid; }
+.typos .muted { text-align: right; }
+del { color: var(--fix); text-decoration-thickness: 1px; }
+.places td:nth-last-child(1) { width: 30%; font-weight: 600; }
+.places td:nth-last-child(2) { padding-right: 32px; }
+.places .page { width: 5.4rem; color: var(--muted); }
+
+.switches { position: sticky; z-index: 1; top: var(--bar); display: flex; flex-wrap: wrap; gap: 4px 20px; max-width: none; margin: 0 0 22px; padding: 10px 0; border-bottom: 1px solid var(--line); background: #fff; font-size: 0.93rem; }
+.switches label { display: inline-flex; align-items: center; gap: 7px; }
+.switches input { margin: 0; }
+.switches .bar { padding: 0 6px; border: 0 solid var(--ai); border-left-width: 5px; }
+.switches .bar.odd { border-width: 0 5px 0 0; border-color: var(--odd); }
+.fragment { display: grid; grid-template-columns: minmax(0, 1fr) 312px; column-gap: 36px; margin-bottom: 26px; scroll-margin-top: calc(var(--bar) + 62px); }
+.fragment > .meta { grid-column: 1; margin: 0 0 4px 21px; }
+.fragment > .quote { grid-column: 1; padding: 2px 16px; border: 0 solid transparent; border-width: 0 5px; }
+.fragment.predictable > .quote { border-left-color: var(--ai-tint); }
+.fragment.ai > .quote { border-left-color: var(--ai); }
+.fragment.odd > .quote { border-right-color: var(--odd); }
+.fragment:target > .quote { background: var(--soft); }
+.notes { grid-column: 2; grid-row: 1 / 3; margin: 0; padding: 2px 0 0 18px; border-left: 1px solid var(--line); list-style: none; font-size: 0.88rem; line-height: 1.45; }
+.notes li { margin-bottom: 8px; }
+.notes .from { padding-left: 9px; border-left: 4px solid var(--near); }
+.notes .from.copied { border-color: var(--copy); }
+mark { background: var(--copy-tint); color: inherit; }
+mark, .near-text { print-color-adjust: exact; }
+.near-text { background: var(--near-tint); }
+.wrong { text-decoration: underline wavy var(--fix) 1.5px; text-underline-offset: 4px; }
+body:has(#show-copied:not(:checked)) mark { background: none; }
+body:has(#show-near:not(:checked)) .near-text { background: none; }
+body:has(#show-fix:not(:checked)) .wrong { text-decoration: none; }
+body:has(#show-ai:not(:checked)) .fragment > .quote { border-left-color: transparent; }
+body:has(#show-odd:not(:checked)) .fragment > .quote { border-right-color: transparent; }
+body:has(#show-copied:not(:checked)) .notes .copied, body:has(#show-near:not(:checked)) .notes .near, body:has(#show-fix:not(:checked)) .notes .change { display: none; }
+body:has(#only-marked:checked) .fragment.plain { display: none; }
+
+@media (max-width: 900px) {
+  .first, .atlas, .fragment { grid-template-columns: minmax(0, 1fr); }
+  .notes { grid-column: 1; grid-row: auto; margin: 10px 0 0 21px; }
+}
+@media (max-width: 640px) {
+  main, .inner { padding-left: 18px; padding-right: 18px; }
+  .cover { padding: 8px; }
+  .frame { padding: 24px 0 20px; }
+  .cover .inner { padding: 0 14px; }
+  .shelf { --sheet: 62px; gap: 20px; }
+  .legend { position: static; margin: 0 -18px; padding: 20px 18px; }
+  .section > summary { grid-template-columns: auto 1fr auto; row-gap: 2px; }
+  .count { padding-right: 14px; }
+  th.count { white-space: normal; }
+  .section > summary .state { grid-column: 2; grid-row: 2; }
+  .level { grid-template-columns: minmax(0, 1fr); }
+  .levels .ends { margin-left: 0; }
+  .pair { grid-template-columns: minmax(0, 1fr); }
+  .pair > p { grid-column: 1; }
+  .typos { columns: 1; }
+  .typos li { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 2.8rem; column-gap: 8px; font-size: 0.94rem; }
+  .places tr { display: grid; grid-template-columns: 3.4rem 1fr; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .places tr:first-child { display: none; }
+  .places td, .places td:nth-last-child(1), .places td:nth-last-child(2) { width: auto; padding: 0; border: 0; }
+  .places td:nth-last-child(2) { order: 1; grid-column: 1 / 3; }
+  .switches { position: static; }
+  .fragment > .meta, .notes { margin-left: 0; }
+  .fragment > .quote { padding: 2px 10px; }
+  .fragment { scroll-margin-top: calc(var(--bar) + 14px); }
+  .wide { display: none; }
+}
+@media print {
+  .jump, .switches, button { display: none; }
+  .cover { background: none; color: inherit; }
+  .cover h1, .about dt { color: inherit; }
+  .legend { position: static; }
+  .part, .legend, .level, .pair, .fragment, .entry { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+
+{% macro where(page) %}{% if page %}, strona {{ page }}{% endif %}{% endmacro %}
+{% macro pages_of(pages) %}{% if pages and pages[0] %}{{ "strona" if pages|length == 1 else "strony" }} {{ pages[:8]|join(", ") }}{% if pages|length > 8 %} i dalsze{% endif %}{% endif %}{% endmacro %}
+{% macro link_to(fragment) %}<a href="#f{{ fragment.number }}">Fragment {{ fragment.number }}{{ where(fragment.page) }}</a>{% endmacro %}
+{# Fragment bliższy pracy niż typowy ma wartość ujemną, a raport pokazuje wtedy zero. #}
+{% macro level(value) %}{{ [value, 0]|max|number }}{% endmacro %}
+{% macro chance(value) %}{{ "ponad 99%" if value > 0.99 else value|percent }}{% endmacro %}
+{% macro citation(state, text) %}<span class="{{ "ok" if state == "ok" else "look" if state == "unlisted" else "fix" }}">{{ text }}</span>{% endmacro %}
+{% macro sign(state) %}<span class="sign {{ state }}" role="img" aria-label="{{ states[state] }}"></span>{% endmacro %}
+
+{% macro section(id, title, about, result="") %}
+{% set state = section_states.get(id) %}
+<details class="section" id="{{ id }}">
+<summary>{% if state %}{{ sign(state) }}{% else %}<span class="sign blank"></span>{% endif %}<div><h3>{{ title }}</h3><span class="muted">{{ about }}</span></div><span class="state {{ state or "none" }}">{{ result or states[state] or "" }}</span></summary>
+<div>
+{{ caller() }}
+</div>
+</details>
+{% endmacro %}
+
+{% macro group(title, count) %}
+<details class="group-list"{% if count <= 40 %} open{% endif %}>
+<summary>{{ title }}: {{ count }}</summary>
+<div>
+{{ caller() }}
+</div>
+</details>
+{% endmacro %}
+
+{% macro show_places(places) %}
+<table class="places">
+<tr>{% if numbered %}<th>Strona</th>{% endif %}<th>Miejsce w pracy</th><th>Podpowiedź</th></tr>
+{% for place in places %}
+<tr>{% if numbered %}<td class="page">{{ place.page or "" }}</td>{% endif %}<td>{{ place.before }}<span class="wrong">{{ place.text }}</span>{{ place.after }}</td><td>{{ place.hint or place.name }}</td></tr>
+{% endfor %}
+</table>
+{% endmacro %}
+
+{% macro borrowed(text, thesis_page, source_text, source, source_page, note, state, cited) %}
+<div class="pair">
+<p><strong>{{ note }}</strong>, {{ citation(state, cited) }}</p>
+<div><div class="meta">Twoja praca{{ where(thesis_page) }}</div><p class="quote">{{ text }}</p></div>
+<div class="theirs"><div class="meta">{{ source }}{{ where(source_page) }}</div><p class="quote">{{ source_text }}</p></div>
+</div>
+{% endmacro %}
+
+{% macro show_passage(row) %}
+{% set passage = row.passage %}
+{{ borrowed(passage.thesis_text, passage.thesis_page, passage.source_text, passage.source ~ (". Także: " ~ passage.also_in[:3]|join(", ") if passage.also_in else ""), passage.page, passage.length ~ " słów " ~ ("w cudzysłowie" if passage.quoted else "bez cudzysłowu"), row.state, row.text) }}
+{% endmacro %}
+
+{% macro show_close(row) %}
+{{ borrowed(row.text, row.page, row.item.source_text, row.item.source, row.item.source_page, row.note, row.state, row.citation) }}
+{% endmacro %}
+
+{% macro show_entry(row) %}
+<div class="entry">
+<strong>{{ row.name }}</strong>
+<div>
+<div>{{ row.entry.text }}</div>
+{% if row.serious %}<div class="fix">{{ row.serious|join(", ") }}</div>{% endif %}
+{% if row.entry.remarks %}<div class="look">{{ row.entry.remarks|join(", ") }}</div>{% endif %}
+<div class="meta">Zdania z odsyłaczem: {{ row.entry.cited }}{{ where(row.entry.page) }}{% if row.entry.source %}, plik: {{ row.entry.source }}{% endif %}{% if row.catalog %}, <span class="ok">{{ row.catalog }}</span>{% endif %}</div>
+</div>
+</div>
+{% endmacro %}
+
+<header class="cover"><div class="frame"><div class="inner">
+<h1>{{ title }}</h1>
+<p>Wewnętrzna kontrola plagiatowa. To nie jest raport JSA.</p>
+<dl class="about">
+<div><dt>Plik</dt><dd>{{ name }}, {{ results.megabytes|number if results.megabytes >= 0.05 else "poniżej 0,1" }} MB</dd></div>
+<div><dt>Sprawdzono</dt><dd>{{ created }}</dd></div>
+<div><dt>Tekst</dt><dd>{{ facts.words|number(0) }} słów</dd></div>
+<div><dt>Źródła do porównania</dt><dd>{{ plural(results.sources|length, "plik", "pliki", "plików") if results.sources else "brak" }}</dd></div>
+</dl>
+</div></div></header>
+
+<nav class="jump" aria-label="Części raportu"><div class="inner">
+{% for id, label in (("wynik", "Wynik"), ("mapa", "Mapa i legenda"), ("promotor", "Promotor"), ("frazy", "Frazy"), ("zdania", "Zdania"), ("bibliografia", "Bibliografia"), ("ai", "AI"), ("styl", "Styl"), ("znaki", "Plik"), ("korekta", "Korekta"), ("statystyka", "Statystyka"), ("tekst", "Cały tekst")) %}
+<a href="#{{ id }}">{{ label }}</a>
+{% endfor %}
+</div></nav>
+
+<main>
+{% if change or foreign > 0.2 or results.unreadable or results.versions %}
+<ul class="news">
+{% if foreign > 0.2 %}<li class="look">{{ sign("look") }}<span>{{ foreign|percent }} tekstu jest po angielsku. Program porównuje ten tekst ze źródłami, ale nie ocenia w nim AI ani korekty, bo model i słownik znają tylko polski.</span></li>{% endif %}
+{% if results.unreadable %}<li class="look">{{ sign("look") }}<span>Program nie porównał pracy z tymi plikami, bo nie mają tekstu: {{ results.unreadable|join(", ") }}. To zwykle skany.</span></li>{% endif %}
+{% if results.versions %}<li><span>Program pominął pliki {{ results.versions|join(", ") }}, bo mają ponad 60% zdań tej pracy. To zwykle jej starsze wersje.</span></li>{% endif %}
+{% if change %}<li><span>{% if change.added or change.removed %}Od poprzedniego sprawdzenia ({{ before.time }}) przybyło {{ plural(change.added, "zdanie", "zdania", "zdań") }}, a zniknęło {{ change.removed }}. Zmienione zdanie liczy się jako nowe i jako usunięte.{% else %}Od poprzedniego sprawdzenia ({{ before.time }}) tekst się nie zmienił.{% endif %}</span></li>{% endif %}
+</ul>
+{% endif %}
+
+<div class="first" id="wynik">
+<section>
+<h2>Wynik</h2>
+<div class="results">
+{% for item in headline %}
+<a href="#{{ item.link }}">{{ sign(item.state) }}<span class="name">{{ item.name }}</span><span class="number">{{ item.value }}</span><span class="note">{{ item.note }}{% if item.link == "ai" and scored %}
+<span class="scale"><i class="people" style="left: 0; width: {{ people_limit * 100 }}%"></i>{% set shares = baseline.ai|map(attribute="share")|list %}<i class="machines" style="left: {{ shares|min * 100 }}%; width: {{ (shares|max - shares|min) * 100 }}%"></i><b style="left: {{ facts.share * 100 }}%"></b></span>
+<span class="ends"><span>prace ludzi</span><span>teksty z AI</span></span>{% endif %}</span></a>
+{% endfor %}
+</div>
+</section>
+<section>
+<h2>Co zrobić najpierw</h2>
+{% if steps %}
+<ol class="steps">
+{% for state, link, step in steps %}
+<li>{{ sign(state) }}<div>{{ step }}</div><a href="#{{ link }}">Pokaż</a></li>
+{% endfor %}
+</ol>
+{% else %}
+<p>Program nie znalazł pilnych zadań.</p>
+{% endif %}
+</section>
+<ul class="meaning">
+<li>{{ sign("fix") }}<span><b>{{ states.fix }}</b>: błąd albo brak w pracy</span></li>
+<li>{{ sign("look") }}<span><b>{{ states.look }}</b>: przeczytaj i zdecyduj, program może się mylić</span></li>
+<li>{{ sign("ok") }}<span><b>{{ states.ok }}</b>: nie musisz nic robić</span></li>
+{% if "none" in section_states.values() %}<li>{{ sign("none") }}<span><b>{{ states.none }}</b>: za mało danych</span></li>{% endif %}
+</ul>
+</div>
+
+<section class="block atlas" id="mapa">
+<div>
+<h2>Mapa pracy</h2>
+<p class="muted">To strony twojej pracy z tekstem głównym. Oznaczenie leży tam, gdzie stoi w pliku. Kliknij stronę, żeby przeczytać jej fragment z uwagami.{% if not numbered %} Plik nie podaje numerów stron, więc strona na mapie to 1800 znaków.{% endif %}</p>
+<div class="shelf" style="--pages: {{ map_parts|map(attribute=1)|map("length")|sum }}">
+{% for part, sheets in map_parts %}
+<div class="part">
+{% if part %}<h3>{{ part }}</h3>{% endif %}
+<div class="sheets">
+{% for sheet in sheets %}
+<a href="#f{{ sheet.link }}" title="Strona {{ sheet.number }}{% for item in legend if sheet.count[item.key] %}, {{ item.name }}{% if item.key in ("copied", "near", "fix") %}: {{ sheet.count[item.key] }}{% endif %}{% endfor %}"><svg viewBox="-14 -12 128 176" aria-hidden="true">{% for kind, path in sheet.paths.items() %}<path class="{{ kind }}" d="{{ path }}"/>{% endfor %}</svg>{{ sheet.number }}</a>
+{% endfor %}
+</div>
+</div>
+{% endfor %}
+</div>
+</div>
+<aside class="legend">
+<h3>Legenda</h3>
+<p class="muted">Te same oznaczenia ma cały tekst na końcu raportu.</p>
+<dl>
+{% for item in legend %}
+<dt{% if item.key in ("ai", "predictable", "odd") %} class="side"{% endif %}><i class="key {{ item.key }}"></i></dt>
+<dd>{% if item.key == "copied" %}<mark><b>{{ item.name }}</b></mark>{% else %}<b{% if item.key == "near" %} class="near-text"{% elif item.key == "fix" %} class="wrong"{% endif %}>{{ item.name }}</b>{% endif %}<p>{{ item.meaning }} {% if item.pages %}Jest na {{ item.pages }} {{ "stronie" if item.pages == 1 else "stronach" }}.{% else %}W tej pracy brak.{% endif %}</p></dd>
+{% endfor %}
+</dl>
+</aside>
+</section>
+
+<section class="block">
+<h2>Szczegóły</h2>
+<p class="muted"><button type="button" id="open-all">Rozwiń wszystkie części</button></p>
+
+{% include "printout.html" %}
+
+{% call section("frazy", "Frazy wspólne ze źródłami", "Te same słowa co w źródle, także odmienione albo w innej kolejności.", "PRP " ~ prp[10].percent|number ~ "%" if results.sources else "brak źródeł") %}
+<p>PRP to udział słów pracy, które leżą w frazach wspólnych ze źródłami. JSA pokazuje PRP dla tych samych czterech długości, a domyślnie patrzy na frazy od 10 słów.</p>
+<dl class="numbers">{% for length in phrase_lengths %}<div><dt>Frazy od {{ length }} słów</dt><dd class="number">{{ prp[length].percent|number }}%</dd></div>{% endfor %}</dl>
+{% if results.sources %}<p>PRP dla fraz od 10 słów to {{ printout.prp.unquoted[1]|number }}% bez poprawnych cytatów i {{ printout.prp.paraphrased[1]|number }}% razem z lekkimi parafrazami. <a href="#promotor">Pokaż wszystkie długości</a></p>{% endif %}
+{% set longer = passages|selectattr("passage.length", "ge", long)|list %}
+{% set shorter = passages|selectattr("passage.length", "lt", long)|list %}
+{% for row in longer %}{{ show_passage(row) }}{% else %}<p>Brak fraz od {{ long }} słów.{% if longest %} Najdłuższa wspólna fraza ma {{ longest }} słów.{% endif %}</p>{% endfor %}
+{% if shorter %}
+<details class="group-list"><summary>Frazy od 5 do 9 słów, zwykle utarte zwroty: {{ shorter|length }}</summary><div>
+{% for row in shorter %}{{ show_passage(row) }}{% endfor %}
+</div></details>
+{% endif %}
+{% if ranking %}
+<details class="group-list"><summary>Źródła, z którymi praca ma najwięcej wspólnego: {{ ranking|length }}</summary><div class="scroll"><table>
+<tr><th>Plik</th><th class="count">Wspólne słowa</th><th class="count">Bliskie zdania</th><th>Pozycja</th></tr>
+{% for row in ranking %}<tr><td>{{ row.name }}</td><td class="count">{{ row.words }}</td><td class="count">{{ row.close }}</td><td>{{ row.entry or "spoza bibliografii" }}</td></tr>{% endfor %}
+</table></div></details>
+{% endif %}
+{% endcall %}
+
+{% call section("zdania", "Akapity i zdania bliskie źródłom", "Ta sama treść innymi słowami albo w tłumaczeniu.", "akapity: " ~ runs|length ~ ", zdania: " ~ matches|length if results.sources else "brak źródeł") %}
+<h3>Akapity ułożone jak w źródle: {{ runs|length }}</h3>
+<p>Tu trafiają co najmniej trzy zdania, które mówią to samo co kolejne zdania źródła, także angielskiego. Zmiana słów nie wystarcza, bo plan akapitu pozostaje cudzy. W teście program znalazł 11 z 13 takich akapitów i nie wskazał żadnego z 6 własnych tekstów na te same tematy.</p>
+{% for row in runs %}{{ show_close(row) }}{% else %}<p>Brak takich akapitów.</p>{% endfor %}
+<h3>Zdania o prawie tym samym znaczeniu: {{ matches|length }}</h3>
+<p>To na przykład dosłowne tłumaczenie z angielskiego. Podobieństwo ma skalę od 0 do 1, a próg to 0,80. W teście na 15 parach dosłowne tłumaczenia miały od 0,74 do 0,96, a własne omówienie tej samej myśli najwyżej 0,61.</p>
+{% for row in matches[:15] %}{{ show_close(row) }}{% else %}<p>Brak takich zdań.</p>{% endfor %}
+{% if matches|length > 15 %}
+<details class="group-list"><summary>Pozostałe zdania: {{ matches|length - 15 }}</summary><div>
+{% for row in matches[15:] %}{{ show_close(row) }}{% endfor %}
+</div></details>
+{% endif %}
+{% endcall %}
+
+{% call section("bibliografia", "Bibliografia i odsyłacze", "Pozycje bez odsyłacza, błędne adresy i zdania, które mogą potrzebować źródła.", ("uwagi: " ~ facts.bibliography ~ " z " ~ entries|length if entries else "brak bibliografii") ~ (", zdania bez źródła: " ~ facts.claims if facts.claims else "")) %}
+{% if entries %}
+{% if not any_cited %}<p class="fix">Program nie znalazł w tekście żadnego odsyłacza do bibliografii.</p>{% endif %}
+{% if results.missing %}<p><span class="fix">Odsyłacze bez pozycji w bibliografii:</span> {% for label, pages in results.missing.items() %}[{{ label }}]{{ where(pages|sort|join(", ")) }}{% if not loop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+{% if not checked %}<p>Polecenie <code>sources</code> sprawdzi jeszcze, czy numery DOI i adresy są prawdziwe, i pobierze wolno dostępne teksty.</p>{% endif %}
+{% for row in entries|selectattr("problem") %}{{ show_entry(row) }}{% endfor %}
+{% set clean = entries|rejectattr("problem")|list %}
+{% if clean %}<details class="group-list"><summary>Pozycje bez uwag: {{ clean|length }}</summary><div>{% for row in clean %}{{ show_entry(row) }}{% endfor %}</div></details>{% endif %}
+{% else %}
+<p>Program nie znalazł bibliografii. Szuka nagłówka „Bibliografia”, „Literatura”, „Netografia” albo „Spis literatury”.</p>
+{% endif %}
+{% if results.claims %}
+{% call group("Zdania, które mogą potrzebować źródła", results.claims|length) %}
+<p>Przy tych zdaniach nie ma odsyłacza, a recenzent może zapytać, skąd pochodzi informacja.</p>
+<table>
+<tr>{% if numbered %}<th>Strona</th>{% endif %}<th>Zdanie</th><th>Powód</th></tr>
+{% for reason, sentence in results.claims %}<tr>{% if numbered %}<td>{{ sentence.page }}</td>{% endif %}<td>{{ sentence.text }}</td><td>{{ reason }}</td></tr>{% endfor %}
+</table>
+{% endcall %}
+{% endif %}
+{% if results.supports %}
+<details class="group-list"><summary>Odsyłacze i najbliższe miejsca w cytowanych źródłach: {{ results.supports|length }}</summary><div>
+<p>Sprawdź najpierw początek listy, bo tam podobieństwo jest najmniejsze. Niskie podobieństwo nie oznacza błędu: źródło może mówić to samo innymi słowami.</p>
+{% for support in results.supports %}
+<div class="pair">
+<p><strong>{{ support.label }}</strong>, podobieństwo {{ support.score|number(2) }}</p>
+<div><div class="meta">Twoja praca{{ where(sentences[support.sentence].page) }}</div><p class="quote">{{ sentences[support.sentence].text }}</p></div>
+<div class="theirs"><div class="meta">{{ support.source }}{{ where(support.source_page) }}</div><p class="quote">{{ support.source_text }}</p></div>
+</div>
+{% endfor %}
+</div></details>
+{% endif %}
+{% endcall %}
+
+{% call section("ai", "Tekst podobny do AI", "Porównanie z pracami ludzi i z tekstami, które napisały modele.", facts.share|percent ~ " fragmentów" if scored else "brak oceny") %}
+{% if scored %}
+<div class="chart">{{ chart|safe }}</div>
+<p>Jedna szara kropka to jedna z {{ baseline.theses.count }} prac napisanych przed ChatGPT, a szary pas obejmuje 95% z nich. Mediana to {{ thesis_median|percent }}.{% if own_shares %} Zielone kropki to twoje starsze teksty.{% endif %} Pomarańczowe kropki to teksty z AI: {% for item in baseline.ai %}{{ item.label }}{% if not loop.last %}, {% endif %}{% endfor %}. Linia przy tej pracy to przedział ufności 95%, od {{ low|percent }} do {{ high|percent }}.{% if scored < min_for_share %} Praca ma {{ scored }} ocenionych fragmentów, a udział jest miarodajny od {{ min_for_share }}.{% endif %}</p>
+<h3>Czy poprawki podniosą wynik</h3>
+<p>Po poprawieniu literówek i przecinków z tego raportu udział {% if facts.share|percent == facts.share_after|percent %}nie zmieni się i wyniesie {{ facts.share|percent }}{% else %}zmieni się z {{ facts.share|percent }} na {{ facts.share_after|percent }}{% endif %}. W teście na {{ baseline.theses.count }} pracach średni udział wynosił {{ baseline.corrections.before|percent(1) }} przed poprawkami i {{ baseline.corrections.after|percent(1) }} po nich, więc takie poprawki prawie nie zmieniają wyniku.</p>
+<p>Inaczej działa przepisanie tekstu przez AI. W próbie na {{ baseline.rewriting.count }} fragmentach napisanych przez ludzi średni wynik wzrósł z {{ baseline.rewriting.before }} na {{ baseline.rewriting.after }} w skali AI. Gdy AI wskaże błąd, popraw zdanie sam.</p>
+<h3>Fragmenty podobne do tekstu z AI</h3>
+<p>Skala AI ma wartości od 0 do 100. Wynik 97 oznacza, że 97% fragmentów z prac ludzi mniej przypomina tekst z AI. Oznaczenie dostaje wynik od 95, dlatego dostaje je też co dwudziesty fragment człowieka. Pojedyncze oznaczenie nic nie dowodzi, a liczy się udział w całej pracy.</p>
+<p>Tabela zaczyna się od {{ strict_limit }}, czyli od progu rygorystycznego. W teście przekroczyły go wszystkie teksty Claude i {{ baseline.rewriting.strict }} z {{ baseline.rewriting.count }} akapitów, które AI tylko przepisała. W pracach ludzi przekracza go średnio {{ strict_mean|percent }} fragmentów, a w tej pracy {{ suspected|length }} z {{ scored }}.{% if suspected %} Przeczytaj te fragmenty przed oddaniem pracy.{% endif %}</p>
+{% for row in suspected %}
+{% if loop.first %}<div class="scroll"><table>
+<tr><th>Fragment</th><th class="count">Skala AI</th><th>Składowe wyniku</th><th>Słowa, które podniosły wynik</th></tr>{% endif %}
+<tr><td>{{ link_to(row.fragment) }}</td><td class="count">{% if row.ai %}<span class="state look">{{ sign("look") }} {{ row.score.rank|number(0) }}</span>{% else %}{{ row.score.rank|number(0) }}{% endif %}</td><td>{% for key, label in indicators.items() if key in row.score.ranks %}{{ label }} {{ row.score.ranks[key]|number(0) }}{% if not loop.last %}, {% endif %}{% endfor %}. Długości zdań: {{ row.score.lengths|join(", ") }}</td><td>{{ row.score.words|join(", ") }}</td></tr>
+{% if loop.last %}</table></div>{% endif %}
+{% else %}<p>Żaden fragment nie przekracza progu {{ strict_limit }}.</p>{% endfor %}
+<h3>Co JSA może wskazać najpierw</h3>
+<p>JSA używa samej perplexity, czyli zaskoczenia modelu kolejnym słowem. Im niższa wartość, tym większa szansa na oznaczenie, także w formalnym tekście człowieka. To {{ predictable|length }} fragmentów tej pracy z najniższą wartością. JSA liczy perplexity innym modelem i nie podaje progu, więc jego lista może być inna.</p>
+<div class="scroll"><table>
+<tr><th>Fragment</th><th class="count">Perplexity</th><th class="count">Miejsce wśród prac ludzi, od 0 do 100</th><th class="count">Miejsce po poprawkach</th></tr>
+{% for row in predictable %}<tr><td>{{ link_to(row.fragment) }}</td><td class="count">{{ row.score.perplexity|number(0) }}</td><td class="count"><span class="{{ "look" if row.score.low_perplexity else "ok" }}">{{ row.score.ranks.perplexity|number(0) }}</span></td><td class="count">{{ row.after.ranks.perplexity|number(0) }}</td></tr>{% endfor %}
+</table></div>
+<h3>Co zobaczyłby detektor znaku wodnego</h3>
+<p>Claude, ChatGPT i Gemini zostawiają znak w doborze słów. Program go nie odczyta, bo nie ma klucza firmy. Liczy za to wariant rygorystyczny: tekst z modelu trafił do pracy bez zmian, a detektor działa tak dobrze jak w najlepszym teście OpenAI. Fragment ma w tej pracy średnio {{ watermark.length|number(0) }} znaków.</p>
+<div class="scroll"><table>
+<tr><th>Tekst z modelu</th><th class="count">Szansa, gdy detektor czyta całą pracę</th><th class="count">Szansa, gdy czyta każdy fragment osobno</th></tr>
+{% for row in watermark.rows %}<tr><td>{{ plural(row.count, "fragment", "fragmenty", "fragmentów") }}, {{ row.share|percent }} pracy</td><td class="count">{{ chance(row.whole) }}</td><td class="count">{{ chance(row.parts) }}</td></tr>{% endfor %}
+</table></div>
+<p>To szacunek, a nie wynik detektora. Tekst poprawiony albo pełen wzorów i terminów detektor wykrywa rzadziej. W pracy człowieka też się myli: gdy czyta każdy fragment osobno, wskaże co najmniej jeden z szansą {{ watermark.mistake|percent }}.</p>
+<details class="group-list"><summary>Jak program liczy wynik</summary><div>
+<ol>
+<li><strong>Rytm zdań.</strong> Nowe modele piszą zdania o podobnej długości.</li>
+<li><strong>Dobór słów.</strong> Klasyfikator zna słowa, które częściej pojawiają się w tekstach z AI.</li>
+<li><strong>Różnorodność słownictwa.</strong> Praca techniczna powtarza terminy, a modele częściej szukają synonimów. Ten wskaźnik ma połowę wagi.</li>
+<li><strong>Fast-DetectGPT.</strong> Mierzy, czy tekst jest bardziej przewidywalny, niż wynika z jego tematu.</li>
+</ol>
+<p>Wynik łączny myli się przy {{ baseline.people.share|percent }} zwykłych tekstów ludzi i wykrywa {{ baseline.ai[0].share|percent }} tekstów Claude. Sama perplexity myli się przy {{ baseline.people.perplexity|percent }} i wykrywa {{ baseline.ai[0].perplexity|percent }}.</p>
+</div></details>
+{% else %}
+<p>Program nie znalazł polskiego fragmentu, który ma co najmniej 700 znaków.</p>
+{% endif %}
+{% endcall %}
+
+{% call section("styl", "Styl", "Fragmenty, które brzmią inaczej niż reszta pracy.", "inny styl: " ~ facts.style if unusual else "brak oceny") %}
+{% if unusual %}
+<p>Program porównuje każdy fragment z resztą pracy na czterech poziomach. Trzy z nich to n-gramy, czyli ciągi kolejnych znaków albo słów. JSA też porównuje n-gramy, ale jego materiały nie podają ich długości.</p>
+<p>Jeden słupek to jeden fragment, a linia w połowie wysokości to granica. Nie przekracza jej 97% fragmentów w {{ baseline.theses.count }} pracach ludzi. O oznaczeniu decyduje tylko wiersz „Razem”.</p>
+<div class="levels">
+{% for key, (name, meaning) in style_levels.items() %}
+<div class="level {{ key }}">
+<div><b>{{ name }}</b><span class="muted">{{ meaning }}</span></div>
+<div class="bars">{% for row in fragments if row.style %}<a href="#f{{ row.fragment.number }}" tabindex="-1" title="Fragment {{ row.fragment.number }}{{ where(row.fragment.page) }}: {{ level(row.style[key]) }}"{% if row.style[key] > 1 %} class="over"{% endif %}><i style="height: {{ ([row.style[key], 0, 2]|sort)[1] * 50 }}%"></i></a>{% endfor %}</div>
+</div>
+{% endfor %}
+<div class="ends muted"><span>początek pracy</span><span>koniec pracy</span></div>
+</div>
+<ul class="meaning bars-key">
+<li><i></i><span>poniżej granicy</span></li>
+<li><i class="over"></i><span>powyżej granicy na jednym poziomie</span></li>
+<li><i class="odd"></i><span>oznaczenie „inny styl”</span></li>
+</ul>
+<h3>Fragmenty, które odstają najbardziej</h3>
+<p>Typowy fragment ma wartość 0, a granica to 1,0. Pogrubiona liczba to poziom powyżej granicy. W teście program wykrył 76% wstawek z innych prac, a przy podobnym temacie 54%. W pracach ludzi najczęściej odstają początek pracy, listy i wykazy. Oznaczenie nie jest więc błędem, tylko fragmentem do ponownego przeczytania.</p>
+<div class="scroll"><table>
+<tr><th>Fragment</th>{% for name, meaning in style_levels.values() %}<th class="count">{{ name }}</th>{% endfor %}</tr>
+{% for row in unusual %}
+<tr><td>{{ link_to(row.fragment) }}</td>{% for key in style_levels %}<td class="count">{% if key == "total" and row.odd %}<span class="state look">{{ sign("look") }} {{ level(row.style[key]) }}</span>{% elif row.style[key] > 1 %}<strong>{{ level(row.style[key]) }}</strong>{% else %}{{ level(row.style[key]) }}{% endif %}</td>{% endfor %}</tr>
+{% endfor %}
+</table></div>
+{% else %}
+<p>Praca ma za mało tekstu, żeby porównać styl. Potrzeba co najmniej 12 polskich fragmentów po co najmniej 400 znaków.</p>
+{% endif %}
+{% endcall %}
+
+{% call section("znaki", "Plik i znaki", "Rozmiar pliku, ukryty tekst i znaki, które JSA może uznać za manipulację.", "rodzaje wskazań: " ~ facts.characters if facts.characters else "") %}
+<p>Plik ma {{ results.megabytes|number }} MB. JSA przyjmuje razem do {{ max_file }} MB plików jednej pracy, w formacie PDF, DOC, DOCX, ODT, RTF albo TXT. Uczelnia może podać niższy limit.{% if not accepted %} <span class="look">Tego formatu JSA nie przyjmuje.</span>{% endif %}</p>
+<p>Miejsca z tabeli JSA pokazuje jako możliwą manipulację. W PDF z LaTeXa ich źródłem jest zwykle font, listing kodu, wzór albo biały tekst na ciemnym tle.</p>
+<div class="scroll"><table>
+<tr><th>Co sprawdzono</th><th class="count">Liczba</th><th>Strony i przykład</th></tr>
+{% for finding in results.findings %}
+<tr><td>{{ finding.name }}</td><td class="count"><span class="{{ "ok" if not finding.count else "none" if finding.minor else "look" }}">{{ finding.count }}</span></td><td>{% if finding.count %}{{ pages_of(finding.pages) }}{% if finding.pages[0] %}: {% endif %}{{ finding.sample }}{% endif %}</td></tr>
+{% endfor %}
+</table></div>
+{% endcall %}
+
+{% call section("korekta", "Korekta", "Literówki, przecinki, powtórzenia, puste odsyłacze i podpisy rysunków.", "miejsca: " ~ (facts.corrections + facts.unfinished) ~ (", w tym niedokończone: " ~ facts.unfinished if facts.unfinished else "")) %}
+<p>Program działa na słowniku i regułach, dlatego przed każdą poprawką przeczytaj zdanie. Te same miejsca zobaczysz w całym tekście, z podpowiedzią na marginesie.</p>
+{% if results.unfinished %}{% call group("Niedokończone miejsca", results.unfinished|length) %}{{ show_places(results.unfinished) }}{% endcall %}{% endif %}
+{% if typos %}{% call group("Możliwe literówki", typos|length) %}
+<ul class="typos">{% for typo in typos %}<li><del>{{ typo.word }}</del><strong>{{ typo.suggestion }}</strong><span class="muted">{% if typo.pages[0] %}s. {{ typo.pages[:4]|join(", ") }}{% endif %}</span></li>{% endfor %}</ul>
+{% endcall %}{% endif %}
+{% for heading, kind in (("Brakujące przecinki", "Brak przecinka"), ("Typowe błędy", "Typowy błąd"), ("Zapis liczb", "Nietypowy zapis liczby"), ("Procenty, które się nie zgadzają", "Procent się nie zgadza")) %}
+{% set found = results.remarks|selectattr("name", "equalto", kind)|list %}
+{% if found %}{% call group(heading, found|length) %}{{ show_places(found) }}{% endcall %}{% endif %}
+{% endfor %}
+{% if results.slips %}{% call group("Powtórzone słowa i cudzysłowy", results.slips|length) %}{{ show_places(results.slips) }}{% endcall %}{% endif %}
+{% if results.names %}{% call group("Nazwy zapisane na dwa sposoby", results.names|length) %}
+<p>{% for forms in results.names %}{% for form, count in forms %}{{ form }} ({{ count }}){% if not loop.last %} i {% endif %}{% endfor %}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+{% endcall %}{% endif %}
+{% if results.acronyms %}{% call group("Skróty bez rozwinięcia", results.acronyms|length) %}
+<p>Rozwiń skrót przy pierwszym użyciu albo w wykazie skrótów. W nawiasie stoi liczba użyć{% if results.acronyms[0][2] %} i pierwsza strona{% endif %}.</p>
+<p>{% for acronym, count, page in results.acronyms %}{{ acronym }} ({{ count }}{% if page %}, od strony {{ page }}{% endif %}){% if not loop.last %}, {% endif %}{% endfor %}</p>
+{% endcall %}{% endif %}
+{% if results.repeats %}
+<details class="group-list"><summary>Frazy od 12 słów, które praca powtarza: {{ results.repeats|length }}</summary><div>
+<p>Powtórzenie w streszczeniu jest normalne.</p>
+{% for first, second, phrase in results.repeats %}<p>{% if first %}<span class="meta">Strony {{ first }} i {{ second }}</span><br>{% endif %}{{ phrase }}</p>{% endfor %}
+</div></details>
+{% endif %}
+{% set lonely = results.figures|rejectattr("mentioned")|list %}
+{% set unsourced = results.figures|rejectattr("source")|list %}
+{% if lonely or unsourced %}{% call group("Rysunki, tabele i listingi z uwagami", (lonely + unsourced)|unique(attribute="label")|list|length) %}
+{% if lonely %}<p>Bez odwołania w tekście: {% for figure in lonely %}{{ figure.label }}{{ where(figure.page) }}{% if not loop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+{% if unsourced %}<p>Bez źródła w podpisie: {{ unsourced|map(attribute="label")|join(", ") }}. Dodaj źródło, gdy rysunek jest cudzy. Przy własnym rysunku wiele uczelni wymaga dopisku „opracowanie własne”.</p>{% endif %}
+{% endcall %}{% endif %}
+{% if results.orphans %}{% call group("Sierotki, czyli wiersze zakończone jednoliterowym słowem", results.orphans.values()|sum) %}
+<p>{{ pages_of(results.orphans.keys()|list)|capitalize }}. W LaTeXu wstaw po takim słowie tyldę, a w Wordzie twardą spację. JSA liczy twarde spacje w statystyce, ale to poprawny skład.</p>
+{% endcall %}{% endif %}
+{% if unknown %}
+<details class="group-list"><summary>Słowa spoza słownika, zwykle terminy i nazwy: {{ unknown|length }}</summary><div><p>{% for word, count in unknown[:150] %}{{ word }}{% if count > 1 %} ({{ count }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</p></div></details>
+{% endif %}
+{% endcall %}
+
+{% call section("statystyka", "Rozdziały i statystyka", "Wyniki każdego rozdziału, objętość i poprzednie sprawdzenia.") %}
+<div class="scroll"><table>
+<tr><th>Rozdział</th><th class="count">Słowa</th><th class="count">Wspólne ze źródłami</th><th class="count">Bliskie zdania</th><th class="count">Podobne do AI</th><th class="count">Zdania z odsyłaczem</th></tr>
+{% for chapter, row in chapters.items() %}
+<tr><td>{{ chapter }}</td><td class="count">{{ row.words|number(0) }}</td><td class="count">{{ row.shared|length }}</td><td class="count">{{ row.close }}</td><td class="count">{% if row.scored %}{{ row.flagged }} z {{ row.scored }}{% else %}brak{% endif %}</td><td class="count">{{ (row.cited / row.sentences)|percent if row.sentences else "" }}</td></tr>
+{% endfor %}
+</table></div>
+<h3>Objętość i styl na tle innych prac</h3>
+<p>Objętość to {{ volume.characters|number(0) }} znaków ze spacjami, czyli {{ volume.pages|number(1) }} strony po 1800 znaków albo {{ volume.sheets|number(2) }} arkusza wydawniczego. Do porównania służy {{ baseline.text.count }} prac.</p>
+<div class="scroll"><table>
+<tr><th>Miara</th><th class="count">Ta praca</th><th class="count">Najmniej</th><th class="count">Mediana</th><th class="count">Najwięcej</th></tr>
+{% for key, label in text_names.items() %}
+{% set digits = 1 if key == "sentence" else 0 %}
+<tr><td>{{ label }}</td><td class="count"><strong>{% if text[key] is none %}brak{% else %}{{ text[key]|number(digits) }}{% endif %}</strong></td>{% for value in baseline.text[key] %}<td class="count muted">{{ value|number(digits) }}</td>{% endfor %}</tr>
+{% endfor %}
+</table></div>
+{% if history|length > 1 %}
+<h3>Historia sprawdzeń</h3>
+<div class="scroll"><table>
+<tr><th>Data</th><th class="count">Słowa</th><th class="count">PRP od 10</th><th class="count">Podobne do AI</th><th class="count">Niedokończone</th><th class="count">Literówki</th></tr>
+{% for run in history|reverse %}<tr><td>{{ run.time }}</td><td class="count">{{ run.words|number(0) }}</td><td class="count">{{ run.prp10|number(1) }}%</td><td class="count">{{ run.share|percent }}</td><td class="count">{{ run.unfinished }}</td><td class="count">{{ run.typos }}</td></tr>{% endfor %}
+</table></div>
+{% endif %}
+{% endcall %}
+
+{% call section("wyniki", "Wszystkie wyniki w jednej tabeli", "Każdy wynik z oceną, poprzednią wartością i punktem odniesienia.") %}
+<div class="scroll"><table>
+<tr><th>Co sprawdzono</th><th>Ta praca</th>{% if before %}<th>Poprzednio</th>{% endif %}<th class="wide">Odniesienie</th></tr>
+{% for row in summary %}
+<tr><td><a href="#{{ row.link }}">{{ row.name }}</a></td><td><span class="state {{ row.state }}">{{ sign(row.state) }} {{ row.value }}</span></td>{% if before %}<td>{{ row.before }}</td>{% endif %}<td class="wide">{{ row.reference }}</td></tr>
+{% endfor %}
+</table></div>
+{% endcall %}
+
+{% call section("tekst", "Cały tekst z uwagami", "Tekst pracy z oznaczeniami, a obok podpowiedzi i źródła.") %}
+<div class="switches">
+<label><input type="checkbox" id="show-copied" checked><mark>fraza ze źródła</mark></label>
+<label><input type="checkbox" id="show-near" checked><span class="near-text">zdanie bliskie źródłu</span></label>
+<label><input type="checkbox" id="show-fix" checked><span class="wrong">do korekty</span></label>
+<label><input type="checkbox" id="show-ai" checked><span class="bar">podobne do AI</span></label>
+<label><input type="checkbox" id="show-odd" checked><span class="bar odd">inny styl</span></label>
+<label><input type="checkbox" id="only-marked">tylko oznaczone fragmenty</label>
+</div>
+{% for row in fragments %}
+<div class="fragment{% for key in ("ai", "predictable", "odd") if row[key] %} {{ key }}{% endfor %}{% if not row.marked %} plain{% endif %}" id="f{{ row.fragment.number }}">
+<div class="meta">Fragment {{ row.fragment.number }}{{ where(row.fragment.page) }}{% if row.fragment.chapter %}, {{ row.fragment.chapter }}{% endif %}{% if row.fragment.small %}, drobny druk{% elif row.fragment.language == "en" %}, angielski, bez oceny AI{% elif row.score %}, skala AI: {{ row.score.rank|number(0) }}{% endif %}{% if row.odd %}, inny styl: {{ level(row.style.total) }}{% endif %}</div>
+<p class="quote">{% for sentence in row.sentences %}<span{% if sentence.near %} class="near-text"{% endif %}>{% for piece in sentence.pieces %}{% if piece.hint %}<span class="wrong" title="{{ piece.hint }}">{% endif %}{% if piece.copied %}<mark>{{ piece.text }}</mark>{% else %}{{ piece.text }}{% endif %}{% if piece.hint %}</span>{% endif %}{% endfor %}</span> {% endfor %}</p>
+{% if row.notes %}
+<ul class="notes">
+{% for note in row.notes %}
+{% if note.kind == "fix" %}<li class="change"><del>{{ note.text }}</del> <strong>{{ note.hint }}</strong></li>
+{% else %}<li class="from {{ note.kind }}">{{ note.text }}: {{ note.source }}{{ where(note.page) }}, {{ citation(note.state, note.citation) }}</li>{% endif %}
+{% endfor %}
+</ul>
+{% endif %}
+</div>
+{% endfor %}
+{% endcall %}
+</section>
+
+<section class="block">
+<h2>Czego ten raport nie pokazuje</h2>
+<ol>
+<li>Program nie ma dostępu do ORPPD, do bazy polskiego internetu NEKST ani do bazy uczelni. Tam szuka tylko JSA, więc PRP w JSA może być wyższe.</li>
+<li>Baza wiedzy JSA nie podaje modelu ani progu perplexity. Lista fragmentów w JSA może być inna niż tutaj.</li>
+<li>Brak oznaczeń nie dowodzi, że tekst napisał człowiek. Oznaczenie nie dowodzi, że napisało go AI.</li>
+<li>Program nie porównuje rysunków, wzorów ani kodu.</li>
+<li>Program nie wykrywa znaków wodnych, które Claude, ChatGPT i Gemini zostawiają w doborze słów. Do ich odczytania trzeba tajnego klucza firmy. Część „AI” podaje tylko szansę, że znak zobaczyłby detektor.</li>
+</ol>
+</section>
+</main>
+
+<script>
+const sections = [...document.querySelectorAll("details.section")];
+const openAll = document.getElementById("open-all");
+
+function reveal(id) {
+  const target = document.getElementById(id);
+  for (let box = target; box; box = box.parentElement) if (box.tagName === "DETAILS") box.open = true;
+  if (target) target.scrollIntoView();
+}
+
+document.addEventListener("click", event => {
+  const link = event.target.closest('a[href^="#"]');
+  if (link) setTimeout(() => reveal(link.hash.slice(1)));
+});
+openAll.addEventListener("click", () => {
+  const open = sections.some(section => !section.open);
+  sections.forEach(section => section.open = open);
+  openAll.textContent = open ? "Zwiń wszystkie części" : "Rozwiń wszystkie części";
+});
+window.addEventListener("beforeprint", () => document.querySelectorAll("details").forEach(box => box.open = true));
+if (location.hash) reveal(location.hash.slice(1));
+</script>
+</body>
+</html>

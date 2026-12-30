@@ -1,0 +1,58 @@
+{# Część „Co zobaczy promotor” w kolejności wydruku JSA. Nowe dane liczy printout.py, a reszta pochodzi z pozostałych części raportu. #}
+{% macro prp_cells(values) %}{% for value in values %}<td class="count">{{ value|number }}%</td>{% endfor %}{% endmacro %}
+{% macro usual(values) %}od {{ values[0]|number }} do {{ values[2]|number }}, mediana {{ values[1]|number }}{% endmacro %}
+{% set phrases = printout.prp.phrases[1]|number ~ "%" %}
+{% set paraphrased = printout.prp.paraphrased[1]|number ~ "%" %}
+{% call section("promotor", "Co zobaczy promotor", "Dane w tej samej kolejności co w wydruku JSA.", "brak źródeł" if not results.sources else "brak źródeł tej pracy" if facts.unrelated else "PRP " ~ phrases ~ (", z parafrazami " ~ paraphrased if paraphrased != phrases else "")) %}
+<p>To nie jest raport JSA. Program układa dane tak jak wydruk JSA, ale liczy je tylko na zebranych źródłach.</p>
+
+<h3>Metryka</h3>
+<p>Plik {{ name }}, {{ results.megabytes|number }} MB, język {{ printout.language }}. Dane autora i promotora wpisuje osoba, która zakłada badanie.</p>
+
+<h3>Analiza tekstu</h3>
+<p>Praca ma {{ volume.characters|number(0) }} znaków ze spacjami i {{ facts.words|number(0) }} słów.{% if results.styles %} Liczba fragmentów w innym stylu: {{ facts.style }}.{% endif %}</p>
+<div class="scroll"><table>
+<tr><th>Wyrazy</th><th class="count">Ta praca</th><th>Prace ludzi</th></tr>
+<tr><td>Nierozpoznane, procent wszystkich słów</td><td class="count">{{ printout.unknown|number }}</td><td>{{ usual(printout.people.unknown) }}</td></tr>
+<tr><td>Od 20 liter, liczba na 1000 słów</td><td class="count">{{ printout.often|number }}</td><td>{{ usual(printout.people.long) }}</td></tr>
+</table></div>
+{% if printout.often %}
+<p>Promotor może podświetlić wyrazy od 20 liter, bo często są to słowa sklejone bez spacji. {% if printout.long %}Poza słownikiem są: {% for word, pages in printout.long %}{{ word }}{% if pages[0] %} ({{ pages_of(pages) }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}. To mogą być też terminy i nazwy z kodu.{% else %}Program rozpoznał wszystkie takie wyrazy w tej pracy.{% endif %}</p>
+{% endif %}
+
+<h3>Wyniki ogólne</h3>
+{% if results.sources %}
+{% if facts.unrelated %}<p class="fix">Program porównał tylko źródła spoza bibliografii tej pracy, więc niski wynik nic nie znaczy.</p>{% endif %}
+<div class="scroll"><table>
+<tr><th>PRP</th>{% for length in phrase_lengths %}<th class="count">Od {{ length }} słów</th>{% endfor %}</tr>
+<tr><td>Wspólne frazy</td>{{ prp_cells(printout.prp.phrases) }}</tr>
+<tr><td>Bez poprawnych cytatów</td>{{ prp_cells(printout.prp.unquoted) }}</tr>
+<tr><td>Razem z lekkimi parafrazami</td>{{ prp_cells(printout.prp.paraphrased) }}</tr>
+</table></div>
+<ol>
+<li>JSA domyślnie bierze pod uwagę frazy od 10 słów.</li>
+<li>Promotor może wykluczyć poprawne cytaty i przeliczyć PRP. Drugi wiersz pomija frazy w cudzysłowie z odsyłaczem do właściwego źródła. Takich fraz jest {{ printout.prp.quotes }}.</li>
+<li>JSA wykrywa też podobieństwo po zamianie słów na synonimy. Trzeci wiersz dolicza zdania, które powtarzają zdanie źródła z kilkoma innymi słowami. Takich zdań jest {{ printout.prp.close }}.</li>
+</ol>
+
+<h3>Wyniki z baz</h3>
+<div class="scroll"><table>
+<tr><th>Baza</th><th class="count">Pliki</th>{% for length in phrase_lengths %}<th class="count">Od {{ length }} słów</th>{% endfor %}<th class="count">Najdłuższa fraza</th></tr>
+{% for base in printout.bases if base.files %}
+<tr><td>{{ base.name }}</td><td class="count">{{ base.files }}</td>{{ prp_cells(base.prp) }}<td class="count">{{ base.longest }}</td></tr>
+{% endfor %}
+</table></div>
+<p>JSA ma własne bazy: prace obronione w Polsce, polski internet, akty prawne i prace uczelni. Ten program ich nie widzi.</p>
+{% else %}
+<p>Program nie miał źródeł, więc nie policzył PRP.</p>
+{% endif %}
+
+<h3>Wnioski</h3>
+<p>W JSA wpisuje je promotor. Te punkty pokazują, o co może zapytać.</p>
+<ol>
+<li><strong>Podobieństwa.</strong> {% if not results.sources %}Program nie miał źródeł do porównania.{% elif facts.phrases or facts.runs or facts.close %}Do wyjaśnienia: {{ [plural(facts.phrases, "fraza bez cudzysłowu albo odsyłacza", "frazy bez cudzysłowu albo odsyłacza", "fraz bez cudzysłowu albo odsyłacza") if facts.phrases, plural(facts.runs, "akapit ułożony jak w źródle", "akapity ułożone jak w źródle", "akapitów ułożonych jak w źródle") if facts.runs, plural(facts.close, "zdanie bliskie źródłu bez odsyłacza", "zdania bliskie źródłu bez odsyłacza", "zdań bliskich źródłu bez odsyłacza") if facts.close]|select|join(", ") }}.{% elif facts.unrelated %}Program nie miał źródeł z bibliografii tej pracy.{% else %}Program nie znalazł zapożyczeń bez cudzysłowu albo odsyłacza.{% endif %}</li>
+<li><strong>Manipulacje.</strong> {% if facts.characters %}Liczba rodzajów podejrzanych miejsc: {{ facts.characters }}. Lista stoi w części <a href="#znaki">Plik i znaki</a>.{% else %}Program nie znalazł podejrzanych znaków.{% endif %}</li>
+<li><strong>Tekst z AI.</strong> {% if scored %}Niską perplexity, czyli miarę z JSA, ma {{ facts.perplexity|percent }} fragmentów. JSA liczy ją tylko wtedy, gdy ktoś włączy tę opcję przy zakładaniu badania.{% else %}Program nie ocenił żadnego fragmentu.{% endif %}</li>
+<li><strong>Decyzja.</strong> Podejmuje ją promotor, a limity wyników ustala uczelnia.</li>
+</ol>
+{% endcall %}
